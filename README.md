@@ -10,6 +10,8 @@ proche et publie une fiche d'intervention sur le tableau de bord du médecin —
 
 > Toutes les données (patients, médecins, montants) sont fictives.
 
+**Démo en ligne : https://smart-healthcare-la8i.onrender.com** (hébergement gratuit : la première ouverture après une période d'inactivité prend environ une minute).
+
 ---
 
 ## Démarrage rapide
