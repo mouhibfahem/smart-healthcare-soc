@@ -1,0 +1,203 @@
+"""
+Service 3 — Tableau de bord médical & consolidation (GraphQL).
+Un seul point d'entrée qui consolide :
+  - le profil clinique (référentiel du service),
+  - les constantes et alertes temps réel (service de télémétrie gRPC),
+  - les traitements et rendez-vous (portail REST),
+  - les fiches d'intervention créées par l'orchestrateur.
+Le client choisit exactement les champs dont il a besoin.
+"""
+
+enum ServiceHospitalier {
+  CARDIOLOGIE
+  PNEUMOLOGIE
+  GERIATRIE
+  ENDOCRINOLOGIE
+  NEPHROLOGIE
+}
+
+enum NiveauRisque {
+  STABLE
+  MODERE
+  CRITIQUE
+}
+
+enum Priorite {
+  P1
+  P2
+  P3
+}
+
+enum StatutFiche {
+  OUVERTE
+  EN_COURS
+  CLOTUREE
+}
+
+"Mesure télémétrique (source : service gRPC)"
+type Constantes {
+  horodatage: String!
+  bpm: Int!
+  spo2: Int!
+  frequenceRespiratoire: Int!
+  tensionSystolique: Int!
+  tensionDiastolique: Int!
+  temperature: Float!
+  conscience: String!
+  news2: Int!
+  critique: Boolean!
+}
+
+"Alerte critique (source : service gRPC)"
+type Alerte {
+  id: ID!
+  patientId: ID!
+  type: String!
+  valeur: String!
+  description: String!
+  horodatage: String!
+  priorite: Priorite!
+  news2: Int!
+  origine: String!
+  acquittee: Boolean!
+  patient: Patient
+}
+
+type Traitement {
+  medicament: String!
+  dosage: String!
+  frequence: String!
+  debut: String!
+}
+
+"Rendez-vous (source : portail REST)"
+type RendezVous {
+  id: ID!
+  debut: String!
+  praticien: String!
+  specialite: String!
+  motif: String!
+  statut: String!
+}
+
+"Synthèse calculée côté serveur : seules quelques valeurs transitent au lieu de l'historique brut"
+type ResumeSoins {
+  periodeMinutes: Int!
+  nbMesures: Int!
+  bpmMoyen: Float
+  bpmMin: Int
+  bpmMax: Int
+  spo2Moyen: Float
+  spo2Min: Int
+  news2Max: Int
+  nbMesuresCritiques: Int!
+  nbAlertes: Int!
+  nbInterventions: Int!
+}
+
+type FicheIntervention {
+  id: ID!
+  patientId: ID!
+  workflowId: String
+  creeLe: String!
+  priorite: Priorite!
+  news2: Int!
+  motif: String!
+  droitsCNAM: Boolean
+  tauxPriseEnCharge: Float
+  numeroFeuilleSoins: String
+  ambulance: String
+  etaMinutes: Int
+  boxReserve: String
+  orientation: String
+  conduiteATenir: [String!]!
+  modeDegrade: Boolean!
+  statut: StatutFiche!
+  patient: Patient
+}
+
+type Patient {
+  id: ID!
+  nom: String!
+  age: Int!
+  sexe: String!
+  groupeSanguin: String!
+  service: ServiceHospitalier!
+  pathologies: [String!]!
+  codesCIM10: [String!]!
+  medecinTraitant: String!
+  domicile: String!
+  "Calculé à partir du NEWS2 de la dernière mesure"
+  niveauRisque: NiveauRisque!
+  news2: Int
+  capteurConnecte: Boolean!
+  derniereConstante: Constantes
+  constantes(limite: Int = 30): [Constantes!]!
+  alertes(limite: Int = 10): [Alerte!]!
+  traitements: [Traitement!]!
+  rendezVous: [RendezVous!]!
+  fichesIntervention: [FicheIntervention!]!
+  resumeSoins(minutes: Int = 5): ResumeSoins!
+}
+
+type CompteParNiveau {
+  niveau: NiveauRisque!
+  total: Int!
+}
+
+type CompteParService {
+  service: ServiceHospitalier!
+  total: Int!
+  critiques: Int!
+}
+
+type Statistiques {
+  totalPatients: Int!
+  capteursConnectes: Int!
+  news2Moyen: Float!
+  parNiveau: [CompteParNiveau!]!
+  parService: [CompteParService!]!
+  alertesNonAcquittees: Int!
+  interventionsOuvertes: Int!
+}
+
+input FiltrePatients {
+  service: ServiceHospitalier
+  niveauRisque: NiveauRisque
+  "Recherche dans le nom, les pathologies et les codes CIM-10"
+  recherche: String
+  news2Min: Int
+}
+
+input FicheInput {
+  patientId: ID!
+  workflowId: String
+  priorite: Priorite!
+  news2: Int!
+  motif: String!
+  droitsCNAM: Boolean
+  tauxPriseEnCharge: Float
+  numeroFeuilleSoins: String
+  ambulance: String
+  etaMinutes: Int
+  boxReserve: String
+  orientation: String
+  conduiteATenir: [String!]!
+  modeDegrade: Boolean!
+}
+
+type Query {
+  "Filtrage dynamique ; trié du plus grave au moins grave"
+  patients(filtre: FiltrePatients): [Patient!]!
+  "Dossier consolidé : profil, constantes, alertes, traitements… en une seule requête"
+  patient(id: ID!): Patient
+  alertes(limite: Int = 20, nonAcquittees: Boolean): [Alerte!]!
+  fichesIntervention(statut: StatutFiche, limite: Int = 20): [FicheIntervention!]!
+  statistiques: Statistiques!
+}
+
+type Mutation {
+  "Étape finale du workflow d'urgence : la fiche apparaît sur le tableau du médecin"
+  creerFicheIntervention(input: FicheInput!): FicheIntervention!
+  mettreAJourFiche(id: ID!, statut: StatutFiche!): FicheIntervention!
+}

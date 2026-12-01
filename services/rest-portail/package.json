@@ -1,0 +1,14 @@
+{
+  "name": "rest-portail",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Service REST : portail patient, rendez-vous et urgences",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

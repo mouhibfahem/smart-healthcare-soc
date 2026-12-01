@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Healthcare — Régulation</title>
+  <meta name="description" content="Télésurveillance à domicile et régulation des urgences — Hôpital Universitaire Mahmoud El Matri, Ariana">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4e4a'/%3E%3Cpath d='M4 17h6l3-7 4 13 3-8 2 2h6' fill='none' stroke='%23e3efed' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Thème appliqué avant le rendu pour éviter un flash
+    try {
+      const t = localStorage.getItem('theme');
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch { document.documentElement.dataset.theme = 'light'; }
+  </script>
+</head>
+<body>
+
+  <!-- ============================================================ Connexion -->
+  <div id="ecran-connexion" class="login" hidden>
+    <aside class="login-aside">
+      <div class="brand" style="padding:0">
+        <div class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2.5-6 3.5 11 2.5-7 1.5 2h6"/></svg></div>
+        <div><strong>Smart Healthcare</strong><span>Hôpital Universitaire Mahmoud El Matri · Ariana</span></div>
+      </div>
+      <div>
+        <h1>Chaque battement surveillé, chaque alerte prise en charge.</h1>
+        <p style="margin-top:14px">Télésurveillance des patients à domicile, régulation SAMU et dossier certifié CNAM réunis sur un seul poste.</p>
+      </div>
+      <canvas class="login-trace" id="login-trace" aria-hidden="true"></canvas>
+      <div class="login-protos">
+        <span class="proto proto-gRPC">gRPC</span><span class="proto proto-SOAP">SOAP</span>
+        <span class="proto proto-REST">REST</span><span class="proto proto-GraphQL">GraphQL</span>
+      </div>
+    </aside>
+    <main class="login-main">
+      <div class="login-card">
+        <h2>Connexion</h2>
+        <p>Accédez à votre espace selon votre rôle.</p>
+        <form class="form" id="form-connexion" novalidate>
+          <div class="field">
+            <label for="identifiant">Identifiant</label>
+            <input class="input" id="identifiant" name="identifiant" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="motDePasse">Mot de passe</label>
+            <input class="input" id="motDePasse" name="motDePasse" type="password" autocomplete="current-password" required>
+          </div>
+          <p class="form-error" id="erreur-connexion" role="alert" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
+        </form>
+        <div class="demo-accounts">
+          <h3>Comptes de démonstration</h3>
+          <div class="demo-list" id="comptes-demo"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================ Application -->
+  <div id="app" class="shell" hidden>
+    <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
+    <nav class="rail" id="rail" aria-label="Navigation principale">
+      <div class="brand">
+        <div class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2.5-6 3.5 11 2.5-7 1.5 2h6"/></svg></div>
+        <div><strong>Smart Healthcare</strong><span>Mahmoud El Matri</span></div>
+      </div>
+      <div class="nav" id="nav"></div>
+      <div class="rail-foot">
+        <div class="who" id="who"></div>
+        <div class="role" id="role"></div>
+        <div class="rail-actions">
+          <button type="button" id="btn-theme">Mode nuit</button>
+          <button type="button" id="btn-deconnexion">Déconnexion</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-ghost btn-s menu-btn" id="btn-menu" aria-label="Ouvrir le menu" aria-controls="rail" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div>
+          <h1 id="titre-vue"></h1>
+          <div class="sub" id="sous-titre-vue"></div>
+        </div>
+        <div class="topbar-right">
+          <div class="health" id="sante" title="État des services"></div>
+          <div class="clock" id="horloge"></div>
+        </div>
+      </header>
+      <main class="view" id="vue" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

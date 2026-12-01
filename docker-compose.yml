@@ -1,0 +1,93 @@
+# Architecture microservices : un conteneur par service, réseau privé, seule la Gateway est publiée.
+# Lancement : docker compose up --build   puis   http://localhost:8080
+name: smart-healthcare
+
+x-service: &service
+  restart: unless-stopped
+  networks: [sante]
+  environment: &env
+    NODE_ENV: production
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  soap-dossier:
+    <<: *service
+    build: { context: ., dockerfile: services/soap-dossier/Dockerfile }
+    environment:
+      <<: *env
+      SOAP_WS_USER: ${SOAP_WS_USER:-hopital-matri}
+      SOAP_WS_PASSWORD: ${SOAP_WS_PASSWORD:-cnam-demo-2026}
+      SOAP_SIGNING_KEY: ${SOAP_SIGNING_KEY:-cle-de-signature-demo}
+
+  rest-portail:
+    <<: *service
+    build: { context: ., dockerfile: services/rest-portail/Dockerfile }
+
+  grpc-telemetrie:
+    <<: *service
+    build: { context: ., dockerfile: services/grpc-telemetrie/Dockerfile }
+    ports:
+      - "50051:50051"   # exposé pour brancher des capteurs depuis l'hôte (npm run iot:lot)
+
+  iot-simulateur:
+    <<: *service
+    build: { context: ., dockerfile: services/grpc-telemetrie/Dockerfile }
+    command: ["node", "services/grpc-telemetrie/iot_simulator.js"]
+    healthcheck: { disable: true }
+    environment:
+      <<: *env
+      GRPC_SERVER_URL: grpc-telemetrie:50051
+    depends_on:
+      grpc-telemetrie: { condition: service_healthy }
+
+  graphql-dashboard:
+    <<: *service
+    build: { context: ., dockerfile: services/graphql-dashboard/Dockerfile }
+    environment:
+      <<: *env
+      TELEMETRIE_URL: http://grpc-telemetrie:8004
+      REST_URL: http://rest-portail:8002
+    depends_on:
+      grpc-telemetrie: { condition: service_healthy }
+      rest-portail: { condition: service_healthy }
+
+  orchestrateur:
+    <<: *service
+    build: { context: ., dockerfile: services/orchestrateur/Dockerfile }
+    environment:
+      <<: *env
+      SOAP_SERVICE_URL: http://soap-dossier:8001
+      REST_SERVICE_URL: http://rest-portail:8002
+      GRAPHQL_SERVICE_URL: http://graphql-dashboard:8003/graphql
+      GRPC_SERVER_URL: grpc-telemetrie:50051
+      SOAP_WS_USER: ${SOAP_WS_USER:-hopital-matri}
+      SOAP_WS_PASSWORD: ${SOAP_WS_PASSWORD:-cnam-demo-2026}
+      CIRCUIT_FAILURE_THRESHOLD: ${CIRCUIT_FAILURE_THRESHOLD:-2}
+      CIRCUIT_RECOVERY_TIMEOUT_MS: ${CIRCUIT_RECOVERY_TIMEOUT_MS:-15000}
+    depends_on:
+      soap-dossier: { condition: service_healthy }
+      rest-portail: { condition: service_healthy }
+      graphql-dashboard: { condition: service_healthy }
+      grpc-telemetrie: { condition: service_healthy }
+
+  api-gateway:
+    <<: *service
+    build: { context: ., dockerfile: api-gateway/Dockerfile }
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      <<: *env
+      SOAP_TARGET: http://soap-dossier:8001
+      REST_TARGET: http://rest-portail:8002
+      GRAPHQL_TARGET: http://graphql-dashboard:8003
+      TELEMETRIE_TARGET: http://grpc-telemetrie:8004
+      ORCHESTRATEUR_TARGET: http://orchestrateur:8005
+      JWT_SECRET: ${JWT_SECRET:-}
+    depends_on:
+      orchestrateur: { condition: service_healthy }
+
+networks:
+  sante:
+    driver: bridge

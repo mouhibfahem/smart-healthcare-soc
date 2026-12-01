@@ -1,0 +1,16 @@
+{
+  "name": "grpc-telemetrie",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Service gRPC : télémétrie IoT et alertes temps réel",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.0",
+    "@grpc/grpc-js": "^1.12.5",
+    "@grpc/proto-loader": "^0.7.13"
+  }
+}

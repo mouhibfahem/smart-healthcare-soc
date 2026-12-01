@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+# Supports de cours (droits de l'enseignant) et ancienne archive
+*.pdf
+*.zip

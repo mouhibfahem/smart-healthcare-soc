@@ -1,0 +1,119 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Portail patient, rendez-vous et urgences",
+    "version": "2.0.0",
+    "description": "Service REST de la plateforme Smart Healthcare. Toutes les requêtes passent par l'API Gateway, qui vérifie le jeton Bearer et transmet le rôle de l'utilisateur. Un patient n'accède qu'à ses propres ressources. Les erreurs suivent le format { error: { code, message } }."
+  },
+  "servers": [
+    { "url": "/", "description": "Via l'API Gateway (recommandé)" },
+    { "url": "http://localhost:8002", "description": "Service direct (développement)" }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [
+    { "name": "Patients", "description": "Profil et coordonnées" },
+    { "name": "Prescriptions", "description": "Ordonnances en cours" },
+    { "name": "Rendez-vous", "description": "Créneaux et réservation (CRUD)" },
+    { "name": "Urgences", "description": "Flotte d'ambulances et interventions (personnel uniquement)" }
+  ],
+  "paths": {
+    "/api/patients": {
+      "get": { "tags": ["Patients"], "summary": "Lister les patients (personnel)", "responses": { "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Profil" } } } } }, "403": { "$ref": "#/components/responses/Interdit" } } }
+    },
+    "/api/patients/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/PatientId" }],
+      "get": { "tags": ["Patients"], "summary": "Consulter un profil", "responses": { "200": { "description": "Profil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Profil" } } } }, "403": { "$ref": "#/components/responses/Interdit" }, "404": { "$ref": "#/components/responses/Introuvable" } } },
+      "patch": {
+        "tags": ["Patients"], "summary": "Mettre à jour les coordonnées",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfilMaj" } } } },
+        "responses": { "200": { "description": "Profil mis à jour", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Profil" } } } }, "422": { "$ref": "#/components/responses/Invalide" } }
+      }
+    },
+    "/api/patients/{id}/prescriptions": {
+      "parameters": [{ "$ref": "#/components/parameters/PatientId" }],
+      "get": { "tags": ["Prescriptions"], "summary": "Ordonnances du patient", "responses": { "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Prescription" } } } } } } }
+    },
+    "/api/praticiens": {
+      "get": { "tags": ["Rendez-vous"], "summary": "Lister les praticiens", "responses": { "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Praticien" } } } } } } }
+    },
+    "/api/creneaux": {
+      "get": {
+        "tags": ["Rendez-vous"], "summary": "Créneaux disponibles sur les 10 prochains jours ouvrés",
+        "parameters": [
+          { "name": "praticienId", "in": "query", "schema": { "type": "string", "example": "PR-01" } },
+          { "name": "specialite", "in": "query", "schema": { "type": "string", "example": "Cardiologie" } },
+          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": { "200": { "description": "Créneaux libres", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Creneau" } } } } } }
+      }
+    },
+    "/api/rendezvous": {
+      "get": {
+        "tags": ["Rendez-vous"], "summary": "Lister les rendez-vous",
+        "parameters": [
+          { "name": "patientId", "in": "query", "schema": { "type": "string" }, "description": "Ignoré pour un patient (forcé à son identifiant)" },
+          { "name": "statut", "in": "query", "schema": { "$ref": "#/components/schemas/StatutRdv" } }
+        ],
+        "responses": { "200": { "description": "Liste triée par date", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RendezVous" } } } } } }
+      },
+      "post": {
+        "tags": ["Rendez-vous"], "summary": "Réserver un créneau",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NouveauRendezVous" } } } },
+        "responses": {
+          "201": { "description": "Créé (en-tête Location)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RendezVous" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "409": { "description": "Créneau déjà réservé", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erreur" } } } },
+          "422": { "$ref": "#/components/responses/Invalide" }
+        }
+      }
+    },
+    "/api/rendezvous/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "RDV-501" } }],
+      "get": { "tags": ["Rendez-vous"], "summary": "Consulter un rendez-vous", "responses": { "200": { "description": "Rendez-vous", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RendezVous" } } } }, "404": { "$ref": "#/components/responses/Introuvable" } } },
+      "patch": {
+        "tags": ["Rendez-vous"], "summary": "Déplacer ou modifier un rendez-vous",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "debut": { "type": "string", "example": "2026-12-03T09:30:00+01:00" }, "motif": { "type": "string" }, "statut": { "$ref": "#/components/schemas/StatutRdv" } } } } } },
+        "responses": { "200": { "description": "Modifié" }, "409": { "description": "Créneau pris ou rendez-vous annulé" }, "422": { "$ref": "#/components/responses/Invalide" } }
+      },
+      "delete": { "tags": ["Rendez-vous"], "summary": "Annuler (annulation logique)", "responses": { "204": { "description": "Annulé" }, "404": { "$ref": "#/components/responses/Introuvable" } } }
+    },
+    "/api/ambulances": {
+      "get": { "tags": ["Urgences"], "summary": "Flotte et positions GPS", "responses": { "200": { "description": "Flotte" }, "403": { "$ref": "#/components/responses/Interdit" } } }
+    },
+    "/api/urgences": {
+      "get": { "tags": ["Urgences"], "summary": "Dernières interventions", "responses": { "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Urgence" } } } } } } },
+      "post": {
+        "tags": ["Urgences"], "summary": "Déclencher une intervention (ambulance la plus proche + box réservé)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["patientId"], "properties": { "patientId": { "type": "string", "example": "PAT-1001" }, "motif": { "type": "string" }, "priorite": { "type": "string", "enum": ["P1", "P2", "P3"] }, "workflowId": { "type": "string" } } } } } },
+        "responses": { "201": { "description": "Intervention créée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Urgence" } } } }, "200": { "description": "Une intervention est déjà en cours pour ce patient" }, "503": { "description": "Aucune ambulance disponible" } }
+      }
+    },
+    "/api/urgences/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Urgences"], "summary": "Suivre une intervention", "responses": { "200": { "description": "Intervention" }, "404": { "$ref": "#/components/responses/Introuvable" } } },
+      "patch": { "tags": ["Urgences"], "summary": "Clôturer manuellement", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "statut": { "type": "string", "enum": ["CLOTUREE"] } } } } } }, "responses": { "200": { "description": "Clôturée" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Jeton obtenu via POST /api/auth/login sur la Gateway" } },
+    "parameters": { "PatientId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^PAT-\\d{4}$", "example": "PAT-1001" } } },
+    "responses": {
+      "Introuvable": { "description": "Ressource introuvable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erreur" } } } },
+      "Interdit": { "description": "Accès refusé pour ce rôle", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erreur" } } } },
+      "Invalide": { "description": "Requête invalide", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erreur" } } } }
+    },
+    "schemas": {
+      "Erreur": { "type": "object", "properties": { "error": { "type": "object", "properties": { "code": { "type": "string", "example": "CRENEAU_PRIS" }, "message": { "type": "string" } } } } },
+      "Position": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } } },
+      "Profil": { "type": "object", "properties": { "id": { "type": "string" }, "nom": { "type": "string" }, "dateNaissance": { "type": "string", "format": "date" }, "telephone": { "type": "string" }, "email": { "type": "string" }, "domicile": { "type": "string" }, "gps": { "$ref": "#/components/schemas/Position" }, "contactUrgence": { "type": "object", "properties": { "nom": { "type": "string" }, "telephone": { "type": "string" } } }, "medecinTraitant": { "type": "string" } } },
+      "ProfilMaj": { "type": "object", "properties": { "telephone": { "type": "string", "example": "+216 98 456 789" }, "email": { "type": "string", "format": "email" }, "domicile": { "type": "string" }, "contactUrgence": { "type": "object", "properties": { "nom": { "type": "string" }, "telephone": { "type": "string" } } } } },
+      "Prescription": { "type": "object", "properties": { "id": { "type": "string" }, "date": { "type": "string", "format": "date" }, "prescripteur": { "type": "string" }, "medicament": { "type": "string" }, "dosage": { "type": "string" }, "frequence": { "type": "string" }, "renouvelable": { "type": "boolean" } } },
+      "Praticien": { "type": "object", "properties": { "id": { "type": "string" }, "nom": { "type": "string" }, "specialite": { "type": "string" } } },
+      "Creneau": { "type": "object", "properties": { "praticienId": { "type": "string" }, "praticien": { "type": "string" }, "specialite": { "type": "string" }, "debut": { "type": "string", "example": "2026-12-03T09:30:00+01:00" } } },
+      "StatutRdv": { "type": "string", "enum": ["CONFIRME", "HONORE", "ANNULE"] },
+      "NouveauRendezVous": { "type": "object", "required": ["praticienId", "debut"], "properties": { "patientId": { "type": "string", "description": "Obligatoire pour le personnel, ignoré pour un patient" }, "praticienId": { "type": "string" }, "debut": { "type": "string" }, "motif": { "type": "string" } } },
+      "RendezVous": { "type": "object", "properties": { "id": { "type": "string" }, "patientId": { "type": "string" }, "nomPatient": { "type": "string" }, "praticienId": { "type": "string" }, "praticien": { "type": "string" }, "specialite": { "type": "string" }, "debut": { "type": "string" }, "dureeMinutes": { "type": "integer" }, "motif": { "type": "string" }, "statut": { "$ref": "#/components/schemas/StatutRdv" }, "_links": { "type": "object", "description": "Liens hypermédia (HATEOAS)" } } },
+      "Urgence": { "type": "object", "properties": { "id": { "type": "string" }, "patientId": { "type": "string" }, "ambulanceId": { "type": "string" }, "distanceKm": { "type": "number" }, "etaMinutes": { "type": "integer" }, "boxReserve": { "type": "string" }, "priorite": { "type": "string" }, "statut": { "type": "string", "enum": ["EN_ROUTE", "SUR_PLACE", "TRANSPORT", "ARRIVEE_HOPITAL", "CLOTUREE"] } } }
+    }
+  }
+}

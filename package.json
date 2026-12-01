@@ -1,0 +1,41 @@
+{
+  "name": "projet-soc-smart-healthcare",
+  "version": "2.0.0",
+  "description": "Plateforme Smart Healthcare : hôpital connecté et télésurveillance à domicile (SOAP, REST, GraphQL, gRPC)",
+  "scripts": {
+    "start": "node start_all.js",
+    "test": "node tests/integration.test.js",
+    "test:unit": "node shared/clinique.js && node services/orchestrateur/disjoncteur.js && node api-gateway/auth.js",
+    "iot:lot": "node services/grpc-telemetrie/iot_simulator.js lot PAT-1001",
+    "iot:alerte": "node services/grpc-telemetrie/iot_simulator.js alerte PAT-1001"
+  },
+  "keywords": [
+    "soc",
+    "soa",
+    "soap",
+    "wsdl",
+    "rest",
+    "graphql",
+    "grpc",
+    "microservices",
+    "api-gateway",
+    "orchestration",
+    "bpel",
+    "docker"
+  ],
+  "author": "Projet SOC — 3e année ING GINF",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "soap": "^1.1.7",
+    "swagger-ui-express": "^5.0.1",
+    "graphql": "^16.10.0",
+    "@grpc/grpc-js": "^1.12.5",
+    "@grpc/proto-loader": "^0.7.13",
+    "ws": "^8.18.0",
+    "http-proxy-middleware": "^3.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

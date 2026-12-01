@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package healthcare.telemetrie;
+
+// Télémétrie médicale et alertes d'urgence en temps réel.
+// Le service couvre les quatre modes de communication gRPC :
+//   unaire, flux serveur, flux client et flux bidirectionnel.
+service TelemetrieService {
+  // Flux bidirectionnel : le capteur IoT envoie ses mesures en continu,
+  // la centrale lui renvoie des consignes (scénario de démonstration, recalibrage).
+  rpc ConnecterCapteur (stream Mesure) returns (stream Consigne);
+
+  // Flux client : envoi d'un lot de mesures, la centrale répond par un bilan.
+  rpc EnvoyerLotMesures (stream Mesure) returns (BilanLot);
+
+  // Flux serveur : surveillance en direct des mesures d'un patient.
+  rpc SurveillerPatient (PatientRequest) returns (stream Mesure);
+
+  // Flux serveur : abonnement aux alertes critiques (utilisé par l'orchestrateur).
+  rpc AbonnerAlertes (AbonnementRequest) returns (stream Alerte);
+
+  // Unaire : émission manuelle d'une alerte prioritaire.
+  rpc EmettreAlerte (AlerteRequest) returns (Alerte);
+
+  // Unaire : dernière mesure connue d'un patient.
+  rpc DerniereMesure (PatientRequest) returns (Mesure);
+}
+
+message Mesure {
+  string patient_id = 1;
+  string capteur_id = 2;
+  string horodatage = 3;           // ISO 8601
+  int32 bpm = 4;                   // fréquence cardiaque
+  int32 spo2 = 5;                  // saturation en oxygène (%)
+  int32 frequence_respiratoire = 6;
+  int32 tension_systolique = 7;    // mmHg
+  int32 tension_diastolique = 8;   // mmHg
+  float temperature = 9;           // °C
+  string conscience = 10;          // A, C, V, P ou U (échelle ACVPU)
+  bool chute = 11;                 // accéléromètre
+  int32 news2 = 12;                // calculé par la centrale
+  bool critique = 13;              // calculé par la centrale
+}
+
+message Consigne {
+  string patient_id = 1;
+  enum Type {
+    AUCUNE = 0;
+    SCENARIO = 1;      // le capteur simule un épisode clinique
+    RETOUR_NORMAL = 2;
+  }
+  Type type = 2;
+  string scenario = 3;  // TACHYCARDIE, DESATURATION, CHUTE, ARRET_CARDIAQUE, CRISE_HYPERTENSIVE, HYPERTHERMIE
+  int32 duree_secondes = 4;
+}
+
+message BilanLot {
+  string patient_id = 1;
+  int32 total_mesures = 2;
+  int32 mesures_critiques = 3;
+  float bpm_moyen = 4;
+  float spo2_moyen = 5;
+  int32 news2_max = 6;
+}
+
+message PatientRequest {
+  string patient_id = 1;
+}
+
+message AbonnementRequest {
+  string abonne = 1;   // nom du consommateur, pour la journalisation
+}
+
+enum Origine {
+  CAPTEUR = 0;   // détectée automatiquement sur une mesure
+  MANUELLE = 1;  // émise par un opérateur ou l'orchestrateur
+}
+
+message AlerteRequest {
+  string patient_id = 1;
+  string type = 2;
+  string valeur = 3;
+  string description = 4;
+  Origine origine = 5;
+}
+
+message Alerte {
+  string alerte_id = 1;
+  string patient_id = 2;
+  string type = 3;            // ARRET_CARDIAQUE, TACHYCARDIE, DESATURATION, CHUTE...
+  string valeur = 4;
+  string description = 5;
+  string horodatage = 6;
+  int32 news2 = 7;
+  string priorite = 8;        // P1, P2, P3
+  Origine origine = 9;
+  Mesure mesure = 10;         // mesure qui a déclenché l'alerte
+}

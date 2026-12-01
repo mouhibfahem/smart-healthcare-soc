@@ -1,0 +1,14 @@
+{
+  "name": "api-gateway",
+  "version": "2.0.0",
+  "private": true,
+  "description": "API Gateway : routage, authentification, client web",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "http-proxy-middleware": "^3.0.3"
+  }
+}

@@ -1,0 +1,15 @@
+# Render Blueprint : New > Blueprint > choisir ce dépôt. Crée le service et génère JWT_SECRET.
+services:
+  - type: web
+    name: smart-healthcare
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/gateway/health
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
