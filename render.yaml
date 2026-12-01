@@ -1,7 +1,7 @@
 # Render Blueprint : New > Blueprint > choisir ce dépôt. Crée le service et génère JWT_SECRET.
 services:
   - type: web
-    name: smart-healthcare
+    name: matri-sante
     runtime: docker
     plan: free
     region: frankfurt
