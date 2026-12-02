@@ -776,8 +776,8 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
    À personnaliser : noms affichés sur la diapositive de titre (laisser vide pour masquer)
    ======================================================================== */
 const CONFIG = {
-  presentateur: '',   // ex. 'Prénom Nom'
-  encadrant: '',      // ex. 'Pr. Prénom Nom'
+  presentateur: 'Mouhib Fahem et Moeness Belgacem',
+  encadrant: 'Abir Chaabani',
   urlPlateforme: 'https://matri-sante.onrender.com'
 };
 
@@ -916,7 +916,7 @@ function traceEcg(canvas, { couleur, bpm = 72, mmPx = 6 }) {
 traceEcg($('#trace-titre'), { couleur: 'rgba(227,239,237,.55)' });
 
 if (CONFIG.presentateur || CONFIG.encadrant) {
-  $('#auteurs').innerHTML = [CONFIG.presentateur && `Présenté par <strong>${esc(CONFIG.presentateur)}</strong>`, CONFIG.encadrant && `Encadré par <strong>${esc(CONFIG.encadrant)}</strong>`].filter(Boolean).join(' — ');
+  $('#auteurs').innerHTML = [CONFIG.presentateur && `Réalisé par <strong>${esc(CONFIG.presentateur)}</strong>`, CONFIG.encadrant && `Encadrante : <strong>${esc(CONFIG.encadrant)}</strong>`].filter(Boolean).join(' — ');
   $('#auteurs').style.marginTop = '6px';
 }
 
