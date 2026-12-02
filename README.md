@@ -12,6 +12,8 @@ proche et publie une fiche d'intervention sur le tableau de bord du médecin —
 
 **Démo en ligne : https://matri-sante.onrender.com** (hébergement gratuit : la première ouverture après une période d'inactivité prend environ une minute).
 
+**Présentation de soutenance : https://matri-sante.onrender.com/presentation.html** (interactive, reliée à la plateforme ; touche `?` pour les raccourcis, `N` pour les notes de l'orateur).
+
 ---
 
 ## Démarrage rapide
