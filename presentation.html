@@ -319,7 +319,7 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
 <main id="scene" aria-live="polite">
 
 <!-- ================================================================ 1 -->
-<section class="slide sombre" data-titre="Titre" data-duree="40">
+<section class="slide sombre" data-titre="Titre" data-duree="30">
   <canvas class="trace-titre" id="trace-titre" aria-hidden="true"></canvas>
   <div class="ouverture">
     <div class="marque" data-a style="--i:0">
@@ -346,7 +346,7 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
 </section>
 
 <!-- ================================================================ 2 -->
-<section class="slide" data-titre="Contexte" data-duree="60">
+<section class="slide" data-titre="Contexte" data-duree="40">
   <div class="repere" data-a><b>01</b> Le problème</div>
   <h2 class="titre" data-a style="--i:1">Un seul patient, quatre systèmes qui ne parlent pas la même langue</h2>
   <div class="patient-bande">
@@ -370,7 +370,7 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
 </section>
 
 <!-- ================================================================ 3 -->
-<section class="slide" data-titre="Cahier des charges" data-duree="45">
+<section class="slide" data-titre="Cahier des charges" data-duree="35">
   <div class="repere" data-a><b>02</b> Ce qui était demandé, et ce qui est livré</div>
   <h2 class="titre" data-a style="--i:1">Toutes les exigences couvertes, et quatre au-delà</h2>
   <ul class="exigences">
@@ -391,7 +391,7 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
 </section>
 
 <!-- ================================================================ 4 -->
-<section class="slide" data-titre="Architecture" data-duree="70">
+<section class="slide" data-titre="Architecture" data-duree="50">
   <div class="repere" data-a><b>03</b> Architecture microservices</div>
   <h2 class="titre" data-a style="--i:1">Une seule porte d'entrée, des services isolés</h2>
   <div class="archi" data-a style="--i:2">
@@ -407,7 +407,7 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
 </section>
 
 <!-- ================================================================ 5 -->
-<section class="slide" data-titre="Choix des protocoles" data-duree="55">
+<section class="slide" data-titre="Choix des protocoles" data-duree="50">
   <div class="repere" data-a><b>04</b> Le bon outil pour chaque besoin</div>
   <h2 class="titre" data-a style="--i:1">Pourquoi ce protocole pour ce service</h2>
   <table class="comparatif" data-a style="--i:2">
@@ -424,9 +424,210 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
     <li>Insister sur la justification, pas sur la liste : chaque protocole répond à une contrainte métier.</li>
     <li>SOAP : la CNAM est un système legacy exigeant contrat strict et sécurité au niveau du message.</li>
     <li>gRPC : flux continus et faible latence, indispensable pour les alertes vitales.</li>
+    <li>Le détail de chaque service est en annexe (diapositives 14 à 17) : y aller seulement si on vous le demande.</li>
   </aside>
 </section>
 
+<!-- ================================================================ 10 Workflow -->
+<section class="slide" data-titre="Partie A — Workflow" data-duree="60">
+  <div class="repere" data-a><b>05</b> Partie A — processus métier orchestré</div>
+  <h2 class="titre" data-a style="--i:1">D'une alerte à domicile à la fiche du médecin, sans intervention humaine</h2>
+  <div class="etapes" data-a style="--i:2" id="etapes"></div>
+  <div class="wf-barre" data-a style="--i:3">
+    <button class="btn" id="wf-direct">Lancer une prise en charge en direct</button>
+    <button class="btn sec" id="wf-auto">Afficher la dernière prise en charge automatique</button>
+    <button class="btn sec" id="wf-enregistre">Rejouer l'exécution enregistrée</button>
+    <span class="wf-source" id="wf-source"></span>
+  </div>
+  <div class="wf-bilan" id="wf-bilan"></div>
+  <aside class="notes">
+    <li>Si la tachycardie a été simulée : « Afficher la dernière prise en charge automatique ». Sinon : « Lancer en direct ».</li>
+    <li>Commenter chaque étape : vrais appels, vraies durées mesurées.</li>
+    <li>Sans réseau : « Rejouer l'exécution enregistrée » (vraie exécution du 2 décembre, signalée comme telle).</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 11 Résilience -->
+<section class="slide" data-titre="Résilience" data-duree="45">
+  <div class="repere" data-a><b>06</b> Tolérance aux pannes</div>
+  <h2 class="titre" data-a style="--i:1">Si la CNAM tombe, l'ambulance part quand même</h2>
+  <div class="service">
+    <div class="carte demo" data-a style="--i:2">
+      <h3>Le disjoncteur, pas à pas</h3>
+      <svg class="etats" viewBox="0 0 640 300" id="etats" aria-label="Machine à états du disjoncteur"></svg>
+      <div class="actions"><button class="btn" id="cb-ok">Appel réussi</button><button class="btn sec" id="cb-ko" style="border-color:var(--alarm);color:var(--alarm)">Appel en échec</button><button class="btn sec" id="cb-raz">Réinitialiser</button></div>
+      <div class="compteurs"><div><b id="cb-echecs">0</b>échecs consécutifs</div><div><b id="cb-rejets">0</b>appels court-circuités</div><div><b id="cb-delai">—</b>avant nouvel essai</div></div>
+    </div>
+    <ul class="consequences" data-a style="--i:3">
+      <li><span class="ic" style="background:var(--alarm-bg);color:var(--alarm)">1</span><span><b>La CNAM ne répond pas</b> : délai de 2,5 s, puis repli.</span></li>
+      <li><span class="ic" style="background:var(--warn-bg);color:var(--warn)">2</span><span><b>Prise en charge conservatoire</b> : le patient n'attend pas la facturation.</span></li>
+      <li><span class="ic" style="background:var(--ok-bg);color:var(--ok)">3</span><span><b>L'ambulance part</b>, la fiche arrive chez le médecin, statut « dégradé ».</span></li>
+      <li><span class="ic" style="background:var(--info-bg);color:var(--info)">4</span><span><b>La feuille de soins attend en file de rejeu</b>, émise automatiquement au retour du service.</span></li>
+      <li style="font-size:17px;color:var(--ink-3);display:block;padding-left:56px" id="cb-reel"></li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <li>Simuler : deux échecs ouvrent le circuit, les appels suivants ne sont même plus tentés.</li>
+    <li>Après le délai (raccourci ici à 6 s, 15 s en réalité), un appel d'essai : s'il réussit, le circuit se referme.</li>
+    <li>Principe métier : la vie du patient prime sur la facturation.</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 12 Gateway -->
+<section class="slide" data-titre="Partie B — Gateway et sécurité" data-duree="45">
+  <div class="repere" data-a><b>07</b> Partie B — API Gateway</div>
+  <h2 class="titre" data-a style="--i:1">Chaque requête traverse les mêmes contrôles</h2>
+  <div class="chaine" data-a style="--i:2">
+    <div class="maillon"><span class="k">1</span><b>Corrélation</b><span>Identifiant X-Request-Id propagé aux services</span></div>
+    <div class="maillon"><span class="k">2</span><b>Authentification</b><span>Jeton JWT signé HMAC-SHA256, 8 h</span></div>
+    <div class="maillon"><span class="k">3</span><b>Rôles</b><span>Médecin, patient, administrateur</span></div>
+    <div class="maillon"><span class="k">4</span><b>Anti-usurpation</b><span>En-têtes d'identité réécrits par la Gateway</span></div>
+    <div class="maillon"><span class="k">5</span><b>Routage</b><span>Vers 5 services, WebSocket compris</span></div>
+    <div class="maillon"><span class="k">6</span><b>Métriques</b><span>Requêtes, erreurs, latence par service</span></div>
+  </div>
+  <div class="grille2" style="margin-top:34px">
+    <table class="matrice" data-a style="--i:3">
+      <thead><tr><th>Action</th><th>Médecin</th><th>Patient</th><th>Admin</th></tr></thead>
+      <tbody>
+        <tr><td>Télésurveillance, dossiers</td><td class="oui">oui</td><td class="non">non</td><td class="oui">oui</td></tr>
+        <tr><td>Rendez-vous, ordonnances</td><td class="oui">tous</td><td class="soi">les siens</td><td class="oui">tous</td></tr>
+        <tr><td>Lancer une prise en charge</td><td class="oui">oui</td><td class="non">non</td><td class="oui">oui</td></tr>
+        <tr><td>Injecter une panne</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td></tr>
+      </tbody>
+    </table>
+    <ul class="points" data-a style="--i:4">
+      <li><span>Mots de passe hachés (<b>scrypt</b>), comparaisons en temps constant</span></li>
+      <li><span><b>10 tentatives</b> de connexion par minute et par adresse</span></li>
+      <li><span>Le service REST <b>revérifie</b> le propriétaire : défense en profondeur</span></li>
+      <li><span>Contrats publics : <b>WSDL, Swagger UI, SDL, .proto</b></span></li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <li>La Gateway centralise ce qui serait sinon dupliqué dans chaque service.</li>
+    <li>Point fort : un patient qui forge un en-tête « ADMIN » est quand même refusé (testé automatiquement).</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 13 Déploiement -->
+<section class="slide" data-titre="Déploiement" data-duree="30">
+  <div class="repere" data-a><b>08</b> Conteneurs et mise en ligne</div>
+  <h2 class="titre" data-a style="--i:1">Conteneurisé, et en ligne</h2>
+  <div class="grille2" style="margin-top:30px">
+    <div data-a style="--i:2">
+      <h3 style="font-size:24px;margin-bottom:14px">docker-compose : un conteneur par service</h3>
+      <div class="conteneurs">
+        <div class="conteneur pub"><b>api-gateway</b>seul port publié</div>
+        <div class="conteneur"><b>soap-dossier</b>8001</div>
+        <div class="conteneur"><b>rest-portail</b>8002</div>
+        <div class="conteneur"><b>graphql</b>8003</div>
+        <div class="conteneur"><b>grpc-telemetrie</b>50051</div>
+        <div class="conteneur"><b>orchestrateur</b>8005</div>
+        <div class="conteneur"><b>iot-simulateur</b>client gRPC</div>
+        <div class="conteneur" style="border-style:dashed"><b>réseau privé</b>« sante »</div>
+      </div>
+      <p style="font-size:18px;color:var(--ink-2);margin-top:16px;line-height:1.45">Node 22 Alpine, utilisateur non root, sondes de santé, démarrage ordonné sur l'état de santé.</p>
+    </div>
+    <div data-a style="--i:3">
+      <h3 style="font-size:24px;margin-bottom:14px">Hébergement : chaque push redéploie</h3>
+      <div class="pipeline">
+        <div><b>git push</b><span>branche main</span></div>
+        <div><b>GitHub</b><span>dépôt public</span></div>
+        <div><b>Render</b><span>construit le Dockerfile</span></div>
+        <div><b>En ligne</b><span>HTTPS, WebSocket</span></div>
+      </div>
+      <p style="font-size:26px;margin-top:26px"><b>matri-sante.onrender.com</b></p>
+      <p style="font-size:18px;color:var(--ink-2);margin-top:6px">Testé dans les conditions de l'hébergeur : port imposé, 512 Mo de mémoire.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <li>Deux modes : la vraie architecture microservices (compose) et une image tout-en-un pour l'hébergement gratuit.</li>
+    <li>Déploiement continu : un push suffit.</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 14 Démo -->
+<section class="slide" data-titre="Démonstration" data-duree="420">
+  <div class="repere" data-a><b>09</b> Démonstration</div>
+  <h2 class="titre" data-a style="--i:1">La plateforme, en direct</h2>
+  <div class="demo-live" data-a style="--i:2">
+    <div class="onglets" id="onglets">
+      <button aria-pressed="true" data-v="apercu">Tableau de service</button>
+      <button aria-pressed="false" data-v="surveillance">Télésurveillance</button>
+      <button aria-pressed="false" data-v="orchestration">Prise en charge</button>
+      <button aria-pressed="false" data-v="regulation">Régulation SAMU</button>
+      <button aria-pressed="false" data-v="medical">Dossiers (GraphQL)</button>
+      <button aria-pressed="false" data-v="assurance">CNAM (SOAP)</button>
+      <button aria-pressed="false" data-v="portail">Rendez-vous (REST)</button>
+      <button aria-pressed="false" data-v="architecture">Architecture</button>
+      <a class="btn sec" id="ouvrir-plateforme" href="/" target="_blank" rel="noopener" style="justify-content:center;margin-top:8px;text-decoration:none">Ouvrir à part</a>
+    </div>
+    <div class="ecran" id="ecran"><div class="vide" id="ecran-vide">La plateforme se charge ici quand la présentation est ouverte depuis elle (localhost:8080/presentation.html ou matri-sante.onrender.com/presentation.html).</div></div>
+  </div>
+  <aside class="notes">
+    <li>Passer à l'onglet de la plateforme (déjà connecté en admin). Environ 7 minutes.</li>
+    <li>1. Tableau de service : constantes en direct (gRPC → WebSocket).</li>
+    <li>2. Télésurveillance : Mohamed Ben Salah → Tachycardie → Simuler l'épisode.</li>
+    <li>3. Suivre la prise en charge : les 4 étapes et les messages SOAP / REST / GraphQL.</li>
+    <li>4. Architecture et résilience : Panne SOAP → Lancer la prise en charge → file de rejeu → retirer la panne.</li>
+    <li>5. Dossier certifié et CNAM : feuille de soins, vérifier la signature, puis l'altérer.</li>
+    <li>6. Déconnexion → pat-1001 : le patient ne voit que son espace.</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 16 Bilan -->
+<section class="slide" data-titre="Bilan et perspectives" data-duree="35">
+  <div class="repere" data-a><b>10</b> Bilan</div>
+  <h2 class="titre" data-a style="--i:1">Ce qui est acquis, ce qui reste à faire</h2>
+  <div class="bilan">
+    <section class="carte" data-a style="--i:2"><h3><span class="puce ok">Acquis</span></h3><ul>
+      <li>4 protocoles qui coopèrent réellement</li><li>Processus métier automatique, chronométré</li><li>Sécurité par rôles, résilience aux pannes</li><li>Testé, conteneurisé, déployé</li></ul></section>
+    <section class="carte" data-a style="--i:3"><h3><span class="puce att">Limites</span></h3><ul>
+      <li>Données en mémoire : remises à zéro au redémarrage</li><li>Compte WS-Security de démonstration visible côté navigateur</li><li>Trajets d'ambulance en ligne droite</li><li>Pas de cache sur la consolidation GraphQL</li></ul></section>
+    <section class="carte" data-a style="--i:4"><h3><span class="puce neutre">Perspectives</span></h3><ul>
+      <li>PostgreSQL et base de séries temporelles</li><li>Interopérabilité santé : norme HL7 FHIR</li><li>Kubernetes, gRPC chiffré (mTLS)</li><li>Fournisseur d'identité (OpenID Connect)</li></ul></section>
+  </div>
+  <aside class="notes">
+    <li>Être honnête sur les limites : c'est apprécié, et elles sont maîtrisées.</li>
+    <li>FHIR : la norme réelle d'échange de données de santé, prolongement naturel du projet.</li>
+  </aside>
+</section>
+
+<!-- ================================================================ 17 Fin -->
+<section class="slide sombre" data-titre="Questions" data-duree="60">
+  <div class="fin">
+    <div>
+      <h2 data-a>Merci.<br>Questions ?</h2>
+      <div class="liens" data-a style="--i:1">
+        <div><small>Plateforme en ligne</small>matri-sante.onrender.com</div>
+        <div><small>Code source</small>github.com/mouhibfahem/smart-healthcare-soc</div>
+      </div>
+    </div>
+    <div class="qr" data-a style="--i:2"><div id="qr"></div><span>Scannez pour ouvrir la plateforme</span></div>
+  </div>
+  <aside class="notes">
+    <li>Laisser la diapositive affichée pendant les questions : le jury peut scanner le QR code.</li>
+    <li>Questions probables : pourquoi gRPC plutôt que WebSocket ? Que se passe-t-il si la Gateway tombe ? Comment passer à l'échelle ?</li>
+  </aside>
+</section>
+<!-- ================================================================ Annexes -->
+<section class="slide sombre" data-titre="Annexes" data-duree="10">
+  <div class="fin">
+    <div>
+      <h2 data-a>Annexes</h2>
+      <p data-a style="--i:1;font-size:26px;opacity:.8;margin-top:18px">Détail de chaque service, à ouvrir seulement si une question le demande (touche O pour le plan).</p>
+      <ul data-a style="--i:2;font-size:28px;line-height:1.9;margin-top:26px;list-style:none;padding:0">
+        <li><span class="proto p-SOAP">SOAP</span> Dossier et CNAM — diapositive 14</li>
+        <li><span class="proto p-REST">REST</span> Portail et urgences — diapositive 15</li>
+        <li><span class="proto p-GraphQL">GraphQL</span> Consolidation — diapositive 16</li>
+        <li><span class="proto p-gRPC">gRPC</span> Télémétrie — diapositive 17</li>
+        <li><b style="color:#8fe0c9">✓</b> Tests — diapositive 18</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <li>Ne pas présenter : ces diapositives servent à répondre aux questions.</li>
+  </aside>
+</section>
 <!-- ================================================================ 6 SOAP -->
 <section class="slide" data-titre="SOAP — Dossier et CNAM" data-duree="65">
   <div class="repere" data-a><span class="proto p-SOAP">SOAP</span> Service 1 — dossier patient et facturation</div>
@@ -534,155 +735,13 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
   <aside class="notes">
     <li>Les 4 modes : unaire, flux serveur, flux client, et bidirectionnel (le capteur envoie, la centrale renvoie des consignes).</li>
     <li>Démo : « Simuler une tachycardie » envoie une consigne au capteur par le flux bidirectionnel.</li>
-    <li>Attendre l'alerte (environ 5 secondes), puis passer à la diapositive suivante : le workflow est déjà lancé.</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 10 Workflow -->
-<section class="slide" data-titre="Partie A — Workflow" data-duree="85">
-  <div class="repere" data-a><b>05</b> Partie A — processus métier orchestré</div>
-  <h2 class="titre" data-a style="--i:1">D'une alerte à domicile à la fiche du médecin, sans intervention humaine</h2>
-  <div class="etapes" data-a style="--i:2" id="etapes"></div>
-  <div class="wf-barre" data-a style="--i:3">
-    <button class="btn" id="wf-direct">Lancer une prise en charge en direct</button>
-    <button class="btn sec" id="wf-auto">Afficher la dernière prise en charge automatique</button>
-    <button class="btn sec" id="wf-enregistre">Rejouer l'exécution enregistrée</button>
-    <span class="wf-source" id="wf-source"></span>
-  </div>
-  <div class="wf-bilan" id="wf-bilan"></div>
-  <aside class="notes">
-    <li>Si la tachycardie a été simulée : « Afficher la dernière prise en charge automatique ». Sinon : « Lancer en direct ».</li>
-    <li>Commenter chaque étape : vrais appels, vraies durées mesurées.</li>
-    <li>Sans réseau : « Rejouer l'exécution enregistrée » (vraie exécution du 2 décembre, signalée comme telle).</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 11 Résilience -->
-<section class="slide" data-titre="Résilience" data-duree="60">
-  <div class="repere" data-a><b>06</b> Tolérance aux pannes</div>
-  <h2 class="titre" data-a style="--i:1">Si la CNAM tombe, l'ambulance part quand même</h2>
-  <div class="service">
-    <div class="carte demo" data-a style="--i:2">
-      <h3>Le disjoncteur, pas à pas</h3>
-      <svg class="etats" viewBox="0 0 640 300" id="etats" aria-label="Machine à états du disjoncteur"></svg>
-      <div class="actions"><button class="btn" id="cb-ok">Appel réussi</button><button class="btn sec" id="cb-ko" style="border-color:var(--alarm);color:var(--alarm)">Appel en échec</button><button class="btn sec" id="cb-raz">Réinitialiser</button></div>
-      <div class="compteurs"><div><b id="cb-echecs">0</b>échecs consécutifs</div><div><b id="cb-rejets">0</b>appels court-circuités</div><div><b id="cb-delai">—</b>avant nouvel essai</div></div>
-    </div>
-    <ul class="consequences" data-a style="--i:3">
-      <li><span class="ic" style="background:var(--alarm-bg);color:var(--alarm)">1</span><span><b>La CNAM ne répond pas</b> : délai de 2,5 s, puis repli.</span></li>
-      <li><span class="ic" style="background:var(--warn-bg);color:var(--warn)">2</span><span><b>Prise en charge conservatoire</b> : le patient n'attend pas la facturation.</span></li>
-      <li><span class="ic" style="background:var(--ok-bg);color:var(--ok)">3</span><span><b>L'ambulance part</b>, la fiche arrive chez le médecin, statut « dégradé ».</span></li>
-      <li><span class="ic" style="background:var(--info-bg);color:var(--info)">4</span><span><b>La feuille de soins attend en file de rejeu</b>, émise automatiquement au retour du service.</span></li>
-      <li style="font-size:17px;color:var(--ink-3);display:block;padding-left:56px" id="cb-reel"></li>
-    </ul>
-  </div>
-  <aside class="notes">
-    <li>Simuler : deux échecs ouvrent le circuit, les appels suivants ne sont même plus tentés.</li>
-    <li>Après le délai (raccourci ici à 6 s, 15 s en réalité), un appel d'essai : s'il réussit, le circuit se referme.</li>
-    <li>Principe métier : la vie du patient prime sur la facturation.</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 12 Gateway -->
-<section class="slide" data-titre="Partie B — Gateway et sécurité" data-duree="55">
-  <div class="repere" data-a><b>07</b> Partie B — API Gateway</div>
-  <h2 class="titre" data-a style="--i:1">Chaque requête traverse les mêmes contrôles</h2>
-  <div class="chaine" data-a style="--i:2">
-    <div class="maillon"><span class="k">1</span><b>Corrélation</b><span>Identifiant X-Request-Id propagé aux services</span></div>
-    <div class="maillon"><span class="k">2</span><b>Authentification</b><span>Jeton JWT signé HMAC-SHA256, 8 h</span></div>
-    <div class="maillon"><span class="k">3</span><b>Rôles</b><span>Médecin, patient, administrateur</span></div>
-    <div class="maillon"><span class="k">4</span><b>Anti-usurpation</b><span>En-têtes d'identité réécrits par la Gateway</span></div>
-    <div class="maillon"><span class="k">5</span><b>Routage</b><span>Vers 5 services, WebSocket compris</span></div>
-    <div class="maillon"><span class="k">6</span><b>Métriques</b><span>Requêtes, erreurs, latence par service</span></div>
-  </div>
-  <div class="grille2" style="margin-top:34px">
-    <table class="matrice" data-a style="--i:3">
-      <thead><tr><th>Action</th><th>Médecin</th><th>Patient</th><th>Admin</th></tr></thead>
-      <tbody>
-        <tr><td>Télésurveillance, dossiers</td><td class="oui">oui</td><td class="non">non</td><td class="oui">oui</td></tr>
-        <tr><td>Rendez-vous, ordonnances</td><td class="oui">tous</td><td class="soi">les siens</td><td class="oui">tous</td></tr>
-        <tr><td>Lancer une prise en charge</td><td class="oui">oui</td><td class="non">non</td><td class="oui">oui</td></tr>
-        <tr><td>Injecter une panne</td><td class="non">non</td><td class="non">non</td><td class="oui">oui</td></tr>
-      </tbody>
-    </table>
-    <ul class="points" data-a style="--i:4">
-      <li><span>Mots de passe hachés (<b>scrypt</b>), comparaisons en temps constant</span></li>
-      <li><span><b>10 tentatives</b> de connexion par minute et par adresse</span></li>
-      <li><span>Le service REST <b>revérifie</b> le propriétaire : défense en profondeur</span></li>
-      <li><span>Contrats publics : <b>WSDL, Swagger UI, SDL, .proto</b></span></li>
-    </ul>
-  </div>
-  <aside class="notes">
-    <li>La Gateway centralise ce qui serait sinon dupliqué dans chaque service.</li>
-    <li>Point fort : un patient qui forge un en-tête « ADMIN » est quand même refusé (testé automatiquement).</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 13 Déploiement -->
-<section class="slide" data-titre="Déploiement" data-duree="45">
-  <div class="repere" data-a><b>08</b> Conteneurs et mise en ligne</div>
-  <h2 class="titre" data-a style="--i:1">Conteneurisé, et en ligne</h2>
-  <div class="grille2" style="margin-top:30px">
-    <div data-a style="--i:2">
-      <h3 style="font-size:24px;margin-bottom:14px">docker-compose : un conteneur par service</h3>
-      <div class="conteneurs">
-        <div class="conteneur pub"><b>api-gateway</b>seul port publié</div>
-        <div class="conteneur"><b>soap-dossier</b>8001</div>
-        <div class="conteneur"><b>rest-portail</b>8002</div>
-        <div class="conteneur"><b>graphql</b>8003</div>
-        <div class="conteneur"><b>grpc-telemetrie</b>50051</div>
-        <div class="conteneur"><b>orchestrateur</b>8005</div>
-        <div class="conteneur"><b>iot-simulateur</b>client gRPC</div>
-        <div class="conteneur" style="border-style:dashed"><b>réseau privé</b>« sante »</div>
-      </div>
-      <p style="font-size:18px;color:var(--ink-2);margin-top:16px;line-height:1.45">Node 22 Alpine, utilisateur non root, sondes de santé, démarrage ordonné sur l'état de santé.</p>
-    </div>
-    <div data-a style="--i:3">
-      <h3 style="font-size:24px;margin-bottom:14px">Hébergement : chaque push redéploie</h3>
-      <div class="pipeline">
-        <div><b>git push</b><span>branche main</span></div>
-        <div><b>GitHub</b><span>dépôt public</span></div>
-        <div><b>Render</b><span>construit le Dockerfile</span></div>
-        <div><b>En ligne</b><span>HTTPS, WebSocket</span></div>
-      </div>
-      <p style="font-size:26px;margin-top:26px"><b>matri-sante.onrender.com</b></p>
-      <p style="font-size:18px;color:var(--ink-2);margin-top:6px">Testé dans les conditions de l'hébergeur : port imposé, 512 Mo de mémoire.</p>
-    </div>
-  </div>
-  <aside class="notes">
-    <li>Deux modes : la vraie architecture microservices (compose) et une image tout-en-un pour l'hébergement gratuit.</li>
-    <li>Déploiement continu : un push suffit.</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 14 Démo -->
-<section class="slide" data-titre="Démonstration" data-duree="120">
-  <div class="repere" data-a><b>09</b> Démonstration</div>
-  <h2 class="titre" data-a style="--i:1">La plateforme, en direct</h2>
-  <div class="demo-live" data-a style="--i:2">
-    <div class="onglets" id="onglets">
-      <button aria-pressed="true" data-v="apercu">Tableau de service</button>
-      <button aria-pressed="false" data-v="surveillance">Télésurveillance</button>
-      <button aria-pressed="false" data-v="orchestration">Prise en charge</button>
-      <button aria-pressed="false" data-v="regulation">Régulation SAMU</button>
-      <button aria-pressed="false" data-v="medical">Dossiers (GraphQL)</button>
-      <button aria-pressed="false" data-v="assurance">CNAM (SOAP)</button>
-      <button aria-pressed="false" data-v="portail">Rendez-vous (REST)</button>
-      <button aria-pressed="false" data-v="architecture">Architecture</button>
-      <a class="btn sec" id="ouvrir-plateforme" href="/" target="_blank" rel="noopener" style="justify-content:center;margin-top:8px;text-decoration:none">Ouvrir à part</a>
-    </div>
-    <div class="ecran" id="ecran"><div class="vide" id="ecran-vide">La plateforme se charge ici quand la présentation est ouverte depuis elle (localhost:8080/presentation.html ou matri-sante.onrender.com/presentation.html).</div></div>
-  </div>
-  <aside class="notes">
-    <li>Parcours conseillé : Tableau de service → Régulation (l'ambulance de la démo roule) → Dossiers GraphQL → Architecture.</li>
-    <li>Montrer le mode responsive : ouvrir la plateforme sur le téléphone (icône sur l'écran d'accueil).</li>
-    <li>Garder 2 minutes au maximum.</li>
+    <li>Attendre l'alerte (environ 5 secondes), puis aller à la diapositive 6 (Partie A) : le workflow est déjà lancé.</li>
   </aside>
 </section>
 
 <!-- ================================================================ 15 Tests -->
 <section class="slide" data-titre="Tests" data-duree="40">
-  <div class="repere" data-a><b>10</b> Qualité</div>
+  <div class="repere" data-a><b>Annexe</b> Qualité</div>
   <h2 class="titre" data-a style="--i:1">Chaque protocole vérifié de bout en bout</h2>
   <div class="score">
     <div data-a style="--i:2"><div class="grand">25<small>/25</small></div><p style="font-size:22px;color:var(--ink-2);margin-top:14px">tests d'intégration réussis sur la plateforme complète. En ligne, les 22 tests joignables depuis Internet passent aussi.</p></div>
@@ -705,41 +764,6 @@ kbd { font-family: var(--code); background: rgba(255,255,255,.12); border-radius
   </aside>
 </section>
 
-<!-- ================================================================ 16 Bilan -->
-<section class="slide" data-titre="Bilan et perspectives" data-duree="45">
-  <div class="repere" data-a><b>11</b> Bilan</div>
-  <h2 class="titre" data-a style="--i:1">Ce qui est acquis, ce qui reste à faire</h2>
-  <div class="bilan">
-    <section class="carte" data-a style="--i:2"><h3><span class="puce ok">Acquis</span></h3><ul>
-      <li>4 protocoles qui coopèrent réellement</li><li>Processus métier automatique, chronométré</li><li>Sécurité par rôles, résilience aux pannes</li><li>Testé, conteneurisé, déployé</li></ul></section>
-    <section class="carte" data-a style="--i:3"><h3><span class="puce att">Limites</span></h3><ul>
-      <li>Données en mémoire : remises à zéro au redémarrage</li><li>Compte WS-Security de démonstration visible côté navigateur</li><li>Trajets d'ambulance en ligne droite</li><li>Pas de cache sur la consolidation GraphQL</li></ul></section>
-    <section class="carte" data-a style="--i:4"><h3><span class="puce neutre">Perspectives</span></h3><ul>
-      <li>PostgreSQL et base de séries temporelles</li><li>Interopérabilité santé : norme HL7 FHIR</li><li>Kubernetes, gRPC chiffré (mTLS)</li><li>Fournisseur d'identité (OpenID Connect)</li></ul></section>
-  </div>
-  <aside class="notes">
-    <li>Être honnête sur les limites : c'est apprécié, et elles sont maîtrisées.</li>
-    <li>FHIR : la norme réelle d'échange de données de santé, prolongement naturel du projet.</li>
-  </aside>
-</section>
-
-<!-- ================================================================ 17 Fin -->
-<section class="slide sombre" data-titre="Questions" data-duree="5">
-  <div class="fin">
-    <div>
-      <h2 data-a>Merci.<br>Questions ?</h2>
-      <div class="liens" data-a style="--i:1">
-        <div><small>Plateforme en ligne</small>matri-sante.onrender.com</div>
-        <div><small>Code source</small>github.com/mouhibfahem/smart-healthcare-soc</div>
-      </div>
-    </div>
-    <div class="qr" data-a style="--i:2"><div id="qr"></div><span>Scannez pour ouvrir la plateforme</span></div>
-  </div>
-  <aside class="notes">
-    <li>Laisser la diapositive affichée pendant les questions : le jury peut scanner le QR code.</li>
-    <li>Questions probables : pourquoi gRPC plutôt que WebSocket ? Que se passe-t-il si la Gateway tombe ? Comment passer à l'échelle ?</li>
-  </aside>
-</section>
 </main>
 
 <div id="barre-bas">
@@ -810,7 +834,7 @@ function aller(n) {
   history.replaceState(null, '', `#${n + 1}`);
   majNotes();
   majPlan();
-  entrees[n]?.();
+  entrees[slides[n].dataset.titre]?.();
 }
 const suivante = () => aller(courant + 1);
 const precedente = () => aller(courant - 1);
@@ -1259,9 +1283,9 @@ if (!EN_LIGNE) $('#ouvrir-plateforme').href = CONFIG.urlPlateforme;
 
 /* Actions à l'arrivée sur certaines diapositives */
 const entrees = {
-  7: majGql,
-  10: etatReelDisjoncteurs,
-  13: () => { if (!ecranCharge) chargerEcran('apercu'); }
+  'GraphQL — Consolidation': majGql,
+  'Résilience': etatReelDisjoncteurs,
+  'Démonstration': () => { if (!ecranCharge) chargerEcran('apercu'); }
 };
 
 aller(Math.min(slides.length, Math.max(1, parseInt(location.hash.slice(1), 10) || 1)) - 1);
